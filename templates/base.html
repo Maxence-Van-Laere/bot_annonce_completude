@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Alerte Complétude{% endblock %}</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    header, section, .card { background: white; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 2px 12px #17203312; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h1 { font-size: 1.45rem; margin: 0; }
+    h2 { font-size: 1.1rem; margin-top: 0; }
+    label { display: block; font-weight: 600; margin: 1rem 0 .35rem; }
+    input, textarea { box-sizing: border-box; width: 100%; padding: .7rem; border: 1px solid #cbd2df; border-radius: 7px; font: inherit; }
+    textarea { min-height: 5rem; resize: vertical; }
+    button { border: 0; border-radius: 7px; padding: .7rem 1rem; background: #2457c5; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e8edf7; color: #172033; }
+    .hint, small { color: #526078; }
+    .messages { padding: 0; list-style: none; }
+    .messages li { padding: .8rem; border-radius: 7px; margin: .5rem 0; background: #e8edf7; }
+    .messages .error { background: #ffe8e5; color: #8c2119; }
+    .messages .success { background: #e5f7eb; color: #175b2c; }
+    .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
+    .status p { margin: .25rem 0; }
+    form.inline { margin: 0; }
+    @media (max-width: 500px) { header { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="messages">
+          {% for category, message in messages %}<li class="{{ category }}">{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

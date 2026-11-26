@@ -1,0 +1,17 @@
+services:
+  alerte-completude:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-8000}:8000"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Définissez ADMIN_PASSWORD dans .env}
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Définissez APP_SECRET_KEY dans .env}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:?Définissez CONFIG_ENCRYPTION_KEY dans .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DATA_DIR: /data
+    volumes:
+      - alerte-data:/data
+
+volumes:
+  alerte-data:

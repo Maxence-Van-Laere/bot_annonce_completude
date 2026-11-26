@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Connexion · Alerte Complétude{% endblock %}
+{% block content %}
+<section>
+  <h1>Connexion</h1>
+  <p class="hint">Connectez-vous pour gérer votre bot de surveillance.</p>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <label for="{{ form.password.id }}">{{ form.password.label.text }}</label>
+    {{ form.password(autocomplete="current-password", required=true, autofocus=true) }}
+    {% for error in form.password.errors %}<small>{{ error }}</small>{% endfor %}
+    <p>{{ form.submit() }}</p>
+  </form>
+</section>
+{% endblock %}

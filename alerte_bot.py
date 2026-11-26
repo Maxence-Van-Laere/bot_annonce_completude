@@ -26,78 +26,86 @@ USER_PASSWORD = os.environ.get("USER_PASSWORD")
 
 
 
-async def envoyer_mail(sujet, contenu):
+async def envoyer_mail(sujet, contenu, configuration):
     msg = MIMEText(contenu, "plain", "utf-8")
     msg["Subject"] = sujet
-    msg["From"] = EMAIL_SENDER
-    msg["To"] = ", ".join(EMAIL_RECIPIENTS)
+    msg["From"] = configuration["EMAIL_SENDER"]
+    msg["To"] = ", ".join(configuration["EMAIL_RECIPIENTS"])
     
-    print("A bis")
     try:
         with smtplib.SMTP("smtp.gmail.com", 587) as server:
             server.starttls()
-            server.login(EMAIL_SENDER, EMAIL_PASSWORD)
-            print("B bis")
-            server.sendmail(EMAIL_SENDER, EMAIL_RECIPIENTS, msg.as_string())
+            server.login(configuration["EMAIL_SENDER"], configuration["EMAIL_PASSWORD"])
+            server.sendmail(
+                configuration["EMAIL_SENDER"],
+                configuration["EMAIL_RECIPIENTS"],
+                msg.as_string(),
+            )
     except Exception as e:
         print("Erreur lors de l'envoi du mail :", e)
+        raise
 
-async def extraire_annonces():
+async def extraire_annonces(configuration=None):
     #await envoyer_mail("Test", "Ceci est un test")
 
-    
+    if configuration is None:
+        configuration = {
+            "VILLE_CIBLES": VILLE_CIBLES,
+            "EMAIL_SENDER": EMAIL_SENDER,
+            "EMAIL_PASSWORD": EMAIL_PASSWORD,
+            "EMAIL_RECIPIENTS": EMAIL_RECIPIENTS,
+            "ADRESSE_PERSONNELLE": ADRESSE_PERSONNELLE,
+            "USER_ID": USER_ID,
+            "USER_PASSWORD": USER_PASSWORD,
+        }
+
+    villes = configuration["VILLE_CIBLES"]
+    if isinstance(villes, str):
+        villes = [ville.strip() for ville in villes.split(",") if ville.strip()]
+
+    destinataires = configuration["EMAIL_RECIPIENTS"]
+    if isinstance(destinataires, str):
+        destinataires = [email.strip() for email in destinataires.split(",") if email.strip()]
+    configuration = {**configuration, "VILLE_CIBLES": villes, "EMAIL_RECIPIENTS": destinataires}
+
     async with async_playwright() as p:
         browser = await p.chromium.launch()
-        page = await browser.new_page()
-        # Aller sur la page de login
-        await page.goto(PORTAIL_URL)
-        print("Page de login chargée")
-        
-        # Remplir le formulaire d'authentification
-        await page.fill('input[name="username"]', USER_ID)
-        await page.fill('input[name="password"]', USER_PASSWORD)
+        try:
+            page = await browser.new_page()
+            await page.goto(PORTAIL_URL)
+            print("Page de login chargée")
 
-        # Cliquer sur le bouton de connexion
-        await page.click('button[type="submit"], button:has-text("Se connecter")')
-        print("bouton de login cliqué")
+            await page.fill('input[name="username"]', configuration["USER_ID"])
+            await page.fill('input[name="password"]', configuration["USER_PASSWORD"])
+            await page.click('button[type="submit"], button:has-text("Se connecter")')
+            print("bouton de login cliqué")
 
-        # Cliquer sur le champ "Où ?" pour ouvrir le menu d'adresse
-        await page.click('div.result-container')
-        print("Champ 'Où ?' cliqué")
+            await page.click('div.result-container')
+            print("Champ 'Où ?' cliqué")
+            await page.click(f'label:has-text("{configuration["ADRESSE_PERSONNELLE"]}")')
+            print("Adresse sélectionnée :", configuration["ADRESSE_PERSONNELLE"])
+            await page.click('ion-button.submit-button')
+            print("Bouton 'Voir les offres' cliqué")
 
-        # Cliquer sur la suggestion d'adresse (le label avec ton adresse)
-        await page.click(f'label:has-text("{ADRESSE_PERSONNELLE}")')
-        print("Adresse sélectionnée :", ADRESSE_PERSONNELLE)
+            await asyncio.sleep(3)
 
-        # Cliquer sur le bouton "Voir les offres"
-        await page.click('ion-button.submit-button')
-        print("Bouton 'Voir les offres' cliqué")
+            annonces = await page.query_selector_all("div.card")
+            print("Nombre d'annonces extraites :", len(annonces))
+            print("Villes cibles :", villes)
 
-        # Attendre que le contenu soit chargé
-        await asyncio.sleep(3)  # Laisse le temps au site de charger les annonces
+            for annonce in annonces:
+                ville_elem = await annonce.query_selector("div.ville-container h5")
+                ville = await ville_elem.inner_text() if ville_elem else ""
+                titre_elem = await annonce.query_selector("div.row div.flex-content:nth-child(2) span")
+                titre = await titre_elem.inner_text() if titre_elem else ""
 
-        # Utilise le sélecteur 'div.card' pour récupérer toutes les annonces
-        annonces = await page.query_selector_all("div.card")
-        print("Nombre d'annonces extraites :", len(annonces))
-        print("Villes cibles :", VILLE_CIBLES)
-
-        for annonce in annonces:
-            ville_elem = await annonce.query_selector("div.ville-container h5")
-            ville = await ville_elem.inner_text() if ville_elem else ""
-            print("Locations found :", ville)
-            titre_elem = await annonce.query_selector("div.row div.flex-content:nth-child(2) span")
-            titre = await titre_elem.inner_text() if titre_elem else ""
-
-            for ville_cible in VILLE_CIBLES:
-                if ville_cible.lower() in ville.lower():
-                    print("A")
-                    contenu_mail = f"[COMPLETUDE] Annonce à {ville}\n{titre}\n{URL}"
-                    print("B")
-                    await envoyer_mail(f"Nouvelle annonce {ville_cible}", contenu_mail)
-                    print("C")
-                    print(f"Mail envoyé pour la ville cible '{ville_cible}' :", ville)
-
-        await browser.close()
+                for ville_cible in villes:
+                    if ville_cible.lower() in ville.lower():
+                        contenu_mail = f"[COMPLETUDE] Annonce à {ville}\n{titre}\n{URL}"
+                        await envoyer_mail(f"Nouvelle annonce {ville_cible}", contenu_mail, configuration)
+                        print(f"Mail envoyé pour la ville cible '{ville_cible}' :", ville)
+        finally:
+            await browser.close()
 
 if __name__ == "__main__":
     asyncio.run(extraire_annonces())
