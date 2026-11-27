@@ -30,11 +30,13 @@ L'interface permet de configurer les villes, les identifiants Complétude, l'adr
    docker compose up -d --build
    ```
 
-5. Ouvrir `http://<adresse-du-serveur>:8000`, se connecter avec `ADMIN_PASSWORD`, puis remplir les paramètres dans l'interface.
+5. Ouvrir `http://<adresse-du-serveur>:8081`, se connecter avec `ADMIN_PASSWORD`, puis remplir les paramètres dans l'interface.
+
+Le port publié par Docker est défini par `APP_PORT` dans `.env` (8081 par défaut). Le port interne du conteneur est également 8081.
 
 Les paramètres sont conservés dans le volume Docker `alerte-data`. Sauvegarder ce volume ainsi que les valeurs `APP_SECRET_KEY` et `CONFIG_ENCRYPTION_KEY` : sans ces clés, les mots de passe enregistrés ne pourront pas être récupérés.
 
-L'interface est protégée par mot de passe, les formulaires utilisent une protection CSRF et les tentatives de connexion sont limitées en mémoire. Au début, ne rendre le port accessible que sur le réseau privé et ne pas rediriger le port 8000 depuis le routeur. Avant toute exposition sur Internet, utiliser un reverse proxy configuré en HTTPS avec sa propre limitation des tentatives, définir `COOKIE_SECURE=true` et `BIND_ADDRESS=127.0.0.1` dans `.env`, puis redémarrer le service. Conserver un mot de passe administrateur fort et mettre en place les règles réseau et sauvegardes adaptées.
+L'interface est protégée par mot de passe, les formulaires utilisent une protection CSRF et les tentatives de connexion sont limitées en mémoire. Au début, ne rendre le port accessible que sur le réseau privé et ne pas rediriger le port 8081 depuis le routeur. Avant toute exposition sur Internet, utiliser un reverse proxy configuré en HTTPS avec sa propre limitation des tentatives, définir `COOKIE_SECURE=true` et `BIND_ADDRESS=127.0.0.1` dans `.env`, puis redémarrer le service. Conserver un mot de passe administrateur fort et mettre en place les règles réseau et sauvegardes adaptées.
 
 ## Exécution locale du script
 
@@ -43,7 +45,7 @@ L'interface est protégée par mot de passe, les formulaires utilisent une prote
 3. Définir les variables d'environnement décrites ci-dessous, ou les renseigner dans un fichier `.env` local.
 4. Lancer une vérification : `python alerte_bot.py`
 
-Le tableau de bord peut aussi être lancé localement avec les variables `ADMIN_PASSWORD`, `APP_SECRET_KEY` et `CONFIG_ENCRYPTION_KEY` définies, puis `python app.py`. Il est disponible sur `http://localhost:8000`.
+Le tableau de bord peut aussi être lancé localement avec les variables `ADMIN_PASSWORD`, `APP_SECRET_KEY` et `CONFIG_ENCRYPTION_KEY` définies, puis `python app.py`. Il est disponible sur `http://localhost:8081`. Si tu le lances avec Waitress, utilise `waitress-serve --host=127.0.0.1 --port=8081 app:app`.
 
 ## Déploiement historique via GitHub Actions
 

@@ -16,5 +16,5 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY --chown=app:app . .
 USER app
 
-EXPOSE 8000
-CMD ["waitress-serve", "--threads=4", "--host=0.0.0.0", "--port=8000", "app:app"]
+EXPOSE 8081
+CMD ["waitress-serve", "--threads=4", "--host=0.0.0.0", "--port=8081", "app:app"]
